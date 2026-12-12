@@ -42,9 +42,22 @@ jobs:
         run: /opt/arc-cache/arc-cache check-workflow --file .github/workflows/actionlint.yml --job "$GITHUB_JOB"
       - name: Prepare Python linter without hosted pipx
         run: |
-          python3 -m venv "$RUNNER_TEMP/actionlint-python"
-          "$RUNNER_TEMP/actionlint-python/bin/python" -m pip install --disable-pip-version-check pyflakes==3.4.0
-          echo "$RUNNER_TEMP/actionlint-python/bin" >> "$GITHUB_PATH"
+          set -euo pipefail
+          if [[ ${RUNNER_NAME:-} == arc-prod-adler-* ]]; then
+            python3 -I /opt/prepared-tools/verify.py actionlint 1.7.12
+            python3 -I /opt/prepared-tools/verify.py pyflakes 3.4.0
+            echo /opt/prepared-tools/bin >> "$GITHUB_PATH"
+          else
+            python3 -m venv "$RUNNER_TEMP/actionlint-python"
+            "$RUNNER_TEMP/actionlint-python/bin/python" -m pip install --disable-pip-version-check pyflakes==3.4.0
+            echo "$RUNNER_TEMP/actionlint-python/bin" >> "$GITHUB_PATH"
+          fi
+      - name: Run prepared actionlint with shellcheck and pyflakes
+        if: ${{ startsWith(runner.name, 'arc-prod-adler-') }}
+        run: |
+          /opt/prepared-tools/bin/actionlint -version
+          /opt/prepared-tools/bin/actionlint -color
       - uses: raven-actions/actionlint@b2c081142d48083ced1b35912160cab58b91b816 # v2.3.0
+        if: ${{ !startsWith(runner.name, 'arc-prod-adler-') }}
         with:
           version: '1.7.12'
