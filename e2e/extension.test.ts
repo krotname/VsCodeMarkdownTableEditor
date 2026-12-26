@@ -278,6 +278,16 @@ suite('adapter regressions', () => {
     });
   }
 
+  test('quoted CSV with padded header converts at the caret without consuming prose', async () => {
+    await withEditor('"Name","Note"\t\r\n"Anna","done"\r\nFollowing paragraph', async (target) => {
+      target.selection = new vscode.Selection(1, 2, 1, 2);
+      await vscode.commands.executeCommand('markdownTableEditor.convertDelimited');
+      assert.equal(target.document.getText(), [
+        '| Name | Note |', '| ---- | ---- |', '| Anna | done |', 'Following paragraph',
+      ].join('\r\n'));
+    });
+  });
+
   test('CSV conversion at the caret leaves adjacent prose outside the table', async () => {
     await withEditor('Introduction\nName,Age\nAnna,20\nFollowing paragraph', async (target) => {
       target.selection = new vscode.Selection(2, 3, 2, 3);
