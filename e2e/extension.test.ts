@@ -175,7 +175,7 @@ test('manual alignment preserves CRLF and participates in undo and redo', async 
 suite('adapter regressions', () => {
   const delay = () => new Promise((resolve) => setTimeout(resolve, 600));
 
-  async function changeSettingWithPendingEdit(target: vscode.TextEditor, setting: 'lightAutoAlign' | 'powerAutoFit'): Promise<void> {
+  async function withPendingEdit(target: vscode.TextEditor, action: () => Promise<void>): Promise<void> {
     const schedule = globalThis.setTimeout;
     const extension = vscode.extensions.getExtension('krotname.markdown-table-editor-plus');
     assert.ok(extension);
@@ -183,11 +183,7 @@ suite('adapter regressions', () => {
     const entry = `${normalize(extension.extensionPath)}/dist/extension.js`;
     let timer: NodeJS.Timeout | undefined;
     let release: (() => unknown) | undefined;
-    let settingChanged = false;
-    const subscription = vscode.workspace.onDidChangeConfiguration((event) => {
-      if (event.affectsConfiguration(`markdownTableEditor.${setting}`, target.document.uri)) settingChanged = true;
-    });
-    // Hold only this extension's debounce; VS Code's settings RPC keeps real timers.
+    // Hold only this extension's debounce; VS Code RPC keeps real timers.
     globalThis.setTimeout = ((callback: (...args: unknown[]) => unknown, milliseconds?: number, ...args: unknown[]) => {
       if (milliseconds === 250 && normalize(new Error().stack ?? '').includes(entry)) {
         assert.equal(timer, undefined, 'expected one pending automatic edit');
@@ -199,18 +195,32 @@ suite('adapter regressions', () => {
     }) as typeof setTimeout;
     try {
       assert.equal(await target.edit((builder) => builder.insert(new vscode.Position(2, 5), ' longer')), true);
-      assert.ok(release, 'the automatic edit must be queued before changing the setting');
+      assert.ok(release, 'the automatic edit must be queued before the action');
       globalThis.setTimeout = schedule;
-      const edited = target.document.getText();
-      await vscode.workspace.getConfiguration('markdownTableEditor', target.document.uri)
-        .update(setting, false, vscode.ConfigurationTarget.Global);
-      await waitUntil(() => settingChanged);
+      await action();
       // Also exercise the stale callback guard after its timer was cancelled.
       await release();
-      assert.equal(target.document.getText(), edited);
     } finally {
       globalThis.setTimeout = schedule;
       if (timer) clearTimeout(timer);
+    }
+  }
+
+  async function changeSettingWithPendingEdit(target: vscode.TextEditor, setting: 'lightAutoAlign' | 'powerAutoFit'): Promise<void> {
+    let settingChanged = false;
+    const subscription = vscode.workspace.onDidChangeConfiguration((event) => {
+      if (event.affectsConfiguration(`markdownTableEditor.${setting}`, target.document.uri)) settingChanged = true;
+    });
+    try {
+      let expected: string | undefined;
+      await withPendingEdit(target, async () => {
+        expected = target.document.getText();
+        await vscode.workspace.getConfiguration('markdownTableEditor', target.document.uri)
+          .update(setting, false, vscode.ConfigurationTarget.Global);
+        await waitUntil(() => settingChanged);
+      });
+      assert.equal(target.document.getText(), expected);
+    } finally {
       subscription.dispose();
     }
   }
@@ -719,13 +729,23 @@ suite('adapter regressions', () => {
     }
   });
 
+  test('sorting adjacent large integers keeps the caret on the moved row', async () => {
+    await withEditor('| V |\n| --- |\n| -9007199254740992 |\n| -9007199254740993 |', async (target) => {
+      target.selection = new vscode.Selection(2, 2, 2, 2);
+      await vscode.commands.executeCommand('markdownTableEditor.sortAscending');
+      assert.equal(target.document.lineAt(2).text, '| -9007199254740993 |');
+      assert.equal(target.document.lineAt(3).text, '| -9007199254740992 |');
+      assert.equal(target.selection.active.line, 3);
+    });
+  });
+
   test('undo cancels an automatic alignment that is still waiting for its debounce', async () => {
     const original = '| A | B |\n| --- | --- |\n| one | x |';
     await withEditor(original, async (target) => {
-      assert.equal(await target.edit((builder) => builder.insert(new vscode.Position(2, 5), ' longer')), true);
-      await executeHistoryCommand('undo', target.document);
-      assert.equal(target.document.getText(), original);
-      await delay();
+      await withPendingEdit(target, async () => {
+        await executeHistoryCommand('undo', target.document);
+        assert.equal(target.document.getText(), original);
+      });
       assert.equal(target.document.getText(), original);
     });
   });

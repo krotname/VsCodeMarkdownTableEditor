@@ -24,6 +24,8 @@ Markdown Table Editor Plus превращает VS Code в удобный ред
 
 ## Другие версии
 
+- [Java-ядро и общий набор тестов](https://github.com/krotname/IdeaMarkdownTableEditor/tree/main/core)
+- [Сайт проекта](https://markdowntableeditor.ru/)
 - Для JetBrains IDEs: [IdeaMarkdownTableEditor](https://github.com/krotname/IdeaMarkdownTableEditor)
   ([JetBrains Marketplace](https://plugins.jetbrains.com/plugin/32159-markdown-table-editor))
 - Для Notepad++: [NppMarkdownTableEditor](https://github.com/krotname/NppMarkdownTableEditor)
