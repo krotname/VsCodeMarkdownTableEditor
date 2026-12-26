@@ -1,7 +1,6 @@
 # Visual Studio Marketplace submission
 
-Status: published. Version `0.2.2` was the first public Marketplace listing, uploaded manually on
-2026-08-04 and cleared by the automated review. Version `0.2.3` refreshes the listing text.
+Release candidate: `0.3.1` for the existing Marketplace listing.
 Keep the version here in sync with `package.json`; the publish workflow refuses a mismatch.
 
 The Marketplace requires both the extension `name` and the **display name** to be unique across
@@ -12,7 +11,7 @@ This project therefore publishes as `krotname.markdown-table-editor-plus` with t
 
 ## Artifact
 
-- Version: `0.2.3`
+- Version: `0.3.1`
 - VSIX: `build/markdown-table-editor-plus.vsix`, produced by `npm run package`
 - Checksum: `build/SHA256SUMS.txt`, produced by the release and publish workflows
 - Marketplace item: <https://marketplace.visualstudio.com/items?itemName=krotname.markdown-table-editor-plus>
@@ -59,25 +58,18 @@ Edit Markdown pipe tables directly in VS Code: align with `Tab`, fit the table w
 widen columns, sort rows, convert CSV/TSV, insert tables by size, and move rows or columns without
 leaving the editor. Everything runs locally, with no telemetry and no network access.
 
-## Marketplace release notes for 0.2.3
+## Marketplace release notes for 0.3.1
 
 ```markdown
-- Both READMEs now link to this listing and carry Marketplace version, installs, and rating badges.
-- The extension is published as `krotname.markdown-table-editor-plus` with the display name
-  `Markdown Table Editor Plus`; both the identifier and the plain display name were already in use.
-- The table engine is a faithful port of the shared JetBrains/Notepad++ core and matches it byte
-  for byte across the differential corpus, correcting table detection, header protection, caret
-  placement, width fitting, and CSV/TSV whitespace handling.
-- Fit Width and the manual narrow/widen actions keep sparse rows that wrapping could not have
-  produced, so distinct records survive Power Auto Fit.
-- The extension activates on Markdown documents, so Light Auto Align and the status-bar toggles
-  are live as soon as a Markdown file is opened.
+- Import quoted CSV headers with trailing tab padding without misclassifying them as TSV.
+- Sort large integers, precise fractions and scientific notation without floating-point rounding.
+- Cancel pending formatting when automatic modes are switched off.
 ```
 
 ## Automated submission
 
 Run the **Publish to VS Code Marketplace** workflow from `main`: start with `dry-run`, then use
-`publish` with the confirmation `markdown-table-editor-plus:0.2.3`. The verify job builds the VSIX,
+`publish` with the confirmation `markdown-table-editor-plus:0.3.1`. The verify job builds the VSIX,
 installs it into a throwaway VS Code profile, and records a checksum without ever seeing the
 Marketplace token. The publish job then waits for approval in the `marketplace` GitHub environment,
 which holds the `VSCE_PAT` secret, verifies the checksum of the artifact built by the verify job,

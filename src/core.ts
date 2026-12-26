@@ -1903,7 +1903,13 @@ function inferDelimiter(text: string): ',' | '\t' {
     const character = at(text, index);
     if (inQuotes) {
       if (character === '"' && at(text, index + 1) === '"') index += 1;
-      else if (character === '"') inQuotes = false;
+      else if (character === '"') {
+        inQuotes = false;
+        // A comma after the first quoted field rules out TSV, even with trailing tab padding.
+        let next = index + 1;
+        while (at(text, next) === ' ') next += 1;
+        if (tabs === 0 && commas === 0 && at(text, next) === ',') return ',';
+      }
     } else if (character === '"' && cellBlank) inQuotes = true;
     else if (character === '\t' && firstDelimitedRecord) {
       tabs += 1;

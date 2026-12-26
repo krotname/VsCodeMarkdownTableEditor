@@ -4,7 +4,12 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-26
+
 ### Fixed
+
+- Import quoted CSV headers with trailing tab padding without misclassifying them as TSV.
+- Sort large integers, precise fractions and scientific notation without floating-point rounding.
 
 - Changing Light Auto Align or Power Auto Fit cancels pending formatting for affected documents,
   so an earlier edit cannot reformat a table after the mode is disabled.
