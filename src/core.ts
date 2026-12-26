@@ -72,9 +72,14 @@ interface ResolvedTable {
   column: number;
 }
 
+interface DecimalKey {
+  sign: -1 | 0 | 1;
+  order: bigint;
+  digits: string;
+}
+
 interface SortKey {
-  numeric: boolean;
-  number: number;
+  decimal: DecimalKey | undefined;
   foldedText: string;
   text: string;
 }
@@ -1572,8 +1577,27 @@ function isStrictDecimalNumber(value: string): boolean {
   return position === length;
 }
 
-function parseNumber(value: string): number | undefined {
-  return isStrictDecimalNumber(value) ? Number(value) : undefined;
+function parseDecimalKey(value: string): DecimalKey | undefined {
+  if (!isStrictDecimalNumber(value)) return undefined;
+
+  const start = value[0] === '+' || value[0] === '-' ? 1 : 0;
+  const e = value.search(/[eE]/);
+  const mantissa = value.slice(start, e === -1 ? value.length : e);
+  const point = mantissa.indexOf('.');
+  const digits = mantissa.replace('.', '');
+  const first = digits.search(/[1-9]/);
+  if (first === -1) return { sign: 0, order: 0n, digits: '' };
+  let end = digits.length;
+  while (digits[end - 1] === '0') end -= 1;
+
+  // The order locates the first significant digit without expanding the exponent.
+  const exponent = e === -1 ? 0n : BigInt(value.slice(e + 1));
+  const integerDigits = point === -1 ? digits.length : point;
+  return {
+    sign: value[0] === '-' ? -1 : 1,
+    order: exponent + BigInt(integerDigits - first),
+    digits: digits.slice(first, end)
+  };
 }
 
 function isSortIgnorableCodePoint(cp: number): boolean {
@@ -1655,15 +1679,19 @@ function compareCodePointOrder(left: string, right: string): number {
 
 function makeSortKey(value: string): SortKey {
   const text = trim(value);
-  const number = parseNumber(text);
-  return { numeric: number !== undefined, number: number ?? 0, foldedText: foldCaseForSort(text), text };
+  const decimal = parseDecimalKey(text);
+  return { decimal, foldedText: foldCaseForSort(text), text };
 }
 
 function compareSortKeys(left: SortKey, right: SortKey): number {
-  if (left.numeric !== right.numeric) return left.numeric ? -1 : 1;
-  if (left.numeric) {
-    if (left.number < right.number) return -1;
-    if (left.number > right.number) return 1;
+  const a = left.decimal;
+  const b = right.decimal;
+  if (a && b) {
+    if (a.sign !== b.sign) return a.sign - b.sign;
+    if (a.order !== b.order) return a.order < b.order ? -a.sign : a.sign;
+    if (a.digits !== b.digits) return a.digits < b.digits ? -a.sign : a.sign;
+  } else if (a || b) {
+    return a ? -1 : 1;
   }
   const text = compareCodePointOrder(left.foldedText, right.foldedText);
   if (text !== 0) return text;

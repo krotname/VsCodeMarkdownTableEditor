@@ -25,6 +25,8 @@ JetBrains IDE and Notepad++ editions.
 
 ## Other editions
 
+- [Java core and shared test contract](https://github.com/krotname/IdeaMarkdownTableEditor/tree/main/core)
+- [Product website](https://markdowntableeditor.ru/)
 - For JetBrains IDEs: [IdeaMarkdownTableEditor](https://github.com/krotname/IdeaMarkdownTableEditor)
   ([JetBrains Marketplace](https://plugins.jetbrains.com/plugin/32159-markdown-table-editor))
 - For Notepad++: [NppMarkdownTableEditor](https://github.com/krotname/NppMarkdownTableEditor)
